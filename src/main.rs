@@ -544,10 +544,13 @@ impl State {
     /// importantly, previews should be updated by the task it returns
     fn update_from_input(&mut self) -> Result<Task<Message>, ffmpeg::Error> {
         self.input_length = self.media.update_video_params()?;
+        self.media.end = self.input_length;
+
+        self.start = self.media.start.to_string();
+        self.end = self.media.end.to_string();
 
         Ok(Task::batch([
-            // doing this through a Task causes the previews to update indirectly
-            Task::done(Message::EagerEndChange(self.input_length)),
+            self.create_preview_images(),
             if self.media.output.is_empty() || self.output_is_generated {
                 // generate a output path if there is none from user input
                 self.generate_output_path()
