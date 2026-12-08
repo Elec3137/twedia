@@ -98,6 +98,8 @@ struct State {
 
     input_length: f64,
 
+    /// this is true when the start/end have changed by user input,
+    /// but weren't immediately clamped because it may interrupt the user
     number_changed: bool,
 
     previews: PreviewState,
@@ -185,22 +187,21 @@ impl State {
                 }
             }
 
-            Message::EagerStartChange(val) => {
-                self.media.start = val;
-                self.number_changed = true;
-                return self.check_inputs();
-            }
-            Message::EagerEndChange(val) => {
-                self.media.end = val;
-                self.number_changed = true;
-                return self.check_inputs();
-            }
+            Message::EagerStartChange(val) => return self.set_start(val),
+            Message::EagerEndChange(val) => return self.set_end(val),
 
-            Message::StartChangeBy(val) => {
-                return Task::done(Message::EagerStartChange(self.media.start + val));
+            Message::StartChangeBy(delta) => {
+                let new_start = (self.media.start + delta).clamp(0., self.media.end - 1.);
+                if new_start != self.media.start {
+                    return self.set_start(new_start);
+                }
             }
-            Message::EndChangeBy(val) => {
-                return Task::done(Message::EagerEndChange(self.media.end + val));
+            Message::EndChangeBy(delta) => {
+                let new_end =
+                    (self.media.end + delta).clamp(self.media.start + 1., self.input_length);
+                if new_end != self.media.end {
+                    return self.set_end(new_end);
+                }
             }
 
             Message::PickInput => {
@@ -516,10 +517,9 @@ impl State {
 
         if self.number_changed {
             self.media.clamp_numbers(self.input_length);
-
-            tasks.push(self.create_preview_images());
-
             self.number_changed = false;
+            self.start = self.media.start.to_string();
+            self.end = self.media.end.to_string();
         }
 
         if self.media.output.is_empty() && !self.output_is_generated && !self.media.input.is_empty()
@@ -527,10 +527,17 @@ impl State {
             tasks.push(self.generate_output_path());
         }
 
-        self.end = self.media.end.to_string();
-        self.start = self.media.start.to_string();
-
         Task::batch(tasks)
+    }
+    fn set_start(&mut self, new_start: f64) -> Task<Message> {
+        self.media.start = new_start;
+        self.start = new_start.to_string();
+        self.create_preview_images()
+    }
+    fn set_end(&mut self, new_end: f64) -> Task<Message> {
+        self.media.end = new_end;
+        self.end = new_end.to_string();
+        self.create_preview_images()
     }
 
     /// updates `self.media` by calling ffmpeg on `self.media.input`.
