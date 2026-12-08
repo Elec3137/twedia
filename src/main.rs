@@ -129,25 +129,7 @@ impl State {
         match message {
             Message::InputChange(str) => {
                 self.media.input = str.into();
-
-                match self.media.input.metadata() {
-                    Ok(metadata) => self.input_exists = metadata.is_file(),
-                    Err(e) if e.kind() == io::ErrorKind::NotFound => self.input_exists = false,
-                    Err(e) => eprintln!(
-                        "failed to check if input '{}' exists: {e}",
-                        self.media.input
-                    ),
-                }
-
-                if self.input_exists {
-                    match self.update_from_input() {
-                        Err(e) => {
-                            eprintln!("failed to inspect input media '{}': {e}", self.media.input);
-                        }
-
-                        Ok(task) => return task,
-                    }
-                }
+                return self.check_input();
             }
             Message::OutputChange(str) => {
                 self.media.output = str.into();
@@ -199,24 +181,23 @@ impl State {
                 return Task::perform(dialog.pick_folder(), Message::OutputPicked);
             }
             Message::InputPicked(Some(file)) => {
-                return Task::done(Message::InputChange(
-                    file.path().to_string_lossy().to_string(),
-                ))
-                .chain(Task::done(Message::Update));
+                self.media.input = file.path().to_string_lossy().into_owned().into();
+                return self.check_input();
             }
             Message::OutputPicked(Some(file)) => {
-                return Task::done(Message::OutputChange(
-                    file.path()
-                        // join instead of setting filename
-                        // since picked folder is interpreted as the filename here
-                        .join(
-                            Path::new(&self.media.output)
-                                .file_name()
-                                .unwrap_or_default(),
-                        )
-                        .to_string_lossy()
-                        .to_string(),
-                ));
+                self.media.input = file
+                    .path()
+                    // join instead of setting filename
+                    // since picked folder is interpreted as the filename here
+                    .join(
+                        Path::new(&self.media.output)
+                            .file_name()
+                            .unwrap_or_default(),
+                    )
+                    .to_string_lossy()
+                    .into_owned()
+                    .into();
+                self.check_output();
             }
             Message::InputPicked(None) | Message::OutputPicked(None) => {
                 eprintln!("no path received from picker");
@@ -514,6 +495,28 @@ impl State {
         }
     }
 
+    fn check_input(&mut self) -> Task<Message> {
+        match self.media.input.metadata() {
+            Ok(metadata) => self.input_exists = metadata.is_file(),
+            Err(e) if e.kind() == io::ErrorKind::NotFound => self.input_exists = false,
+            Err(e) => eprintln!(
+                "failed to check if input '{}' exists: {e}",
+                self.media.input
+            ),
+        }
+
+        if self.input_exists {
+            match self.update_from_input() {
+                Err(e) => {
+                    eprintln!("failed to inspect input media '{}': {e}", self.media.input);
+                }
+
+                Ok(task) => return task,
+            }
+        }
+
+        Task::none()
+    }
     fn check_output(&mut self) {
         if let Some(parent) = self.media.output.parent()
             && let Ok(exists) = parent
