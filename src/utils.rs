@@ -1,9 +1,6 @@
+use camino::Utf8PathBuf;
 use iced::Size;
-use std::{
-    ffi::OsStr,
-    hash::{DefaultHasher, Hash, Hasher},
-    path::PathBuf,
-};
+use std::hash::{DefaultHasher, Hash, Hasher};
 
 pub trait BoolToggleExt {
     fn toggle(&mut self);
@@ -39,26 +36,24 @@ pub fn hash_chunk<T: Hash>(t: &[T]) -> u64 {
     s.finish()
 }
 
-pub trait PathBufExt {
+pub trait PathExt {
     /// returns the path with a filename that has `_edited` appended,
     /// while still preserving the original extension.
-    fn edited(self) -> PathBuf;
+    fn edited(self) -> Self;
+    fn is_empty(&self) -> bool;
 }
 
-impl PathBufExt for PathBuf {
-    fn edited(mut self) -> PathBuf {
-        let file_stem = self
-            .file_stem()
-            .unwrap_or_else(|| OsStr::new("media"))
-            .to_string_lossy();
+impl PathExt for Utf8PathBuf {
+    fn edited(mut self) -> Self {
+        let file_stem = self.file_stem().unwrap_or("media");
 
-        let extension = self
-            .extension()
-            .unwrap_or_else(|| OsStr::new("mkv"))
-            .to_string_lossy();
+        let extension = self.extension().unwrap_or("mkv");
 
         self.set_file_name(format!("{file_stem}_edited.{extension}"));
 
         self
+    }
+    fn is_empty(&self) -> bool {
+        self.as_str().is_empty()
     }
 }

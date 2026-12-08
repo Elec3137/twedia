@@ -1,3 +1,5 @@
+use camino::Utf8PathBuf;
+
 use ffmpeg_next as ffmpeg;
 
 pub mod player;
@@ -11,8 +13,8 @@ pub struct Media {
     pub start: f64,
     pub end: f64,
 
-    pub input: String,
-    pub output: String,
+    pub input: Utf8PathBuf,
+    pub output: Utf8PathBuf,
 
     pub use_video: bool,
     pub use_audio: bool,

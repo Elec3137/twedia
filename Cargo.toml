@@ -21,6 +21,7 @@ linux_mime_types = [
 ]
 
 [dependencies]
+camino = "1.2.6"
 ffmpeg-next = "9.0.0"
 iced_runtime = "0.14.0"
 rfd = "0.18.0"

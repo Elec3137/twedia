@@ -1,5 +1,6 @@
 use std::fmt::{self, Display};
 
+use camino::Utf8PathBuf;
 use ffmpeg_next as ffmpeg;
 
 use crate::utils;
@@ -7,7 +8,7 @@ use crate::utils;
 #[derive(Debug, Default, PartialEq, Clone)]
 pub struct Preview {
     pub seek: f64,
-    pub input: String,
+    pub input: Utf8PathBuf,
 }
 
 #[derive(Debug, Clone, PartialEq)]

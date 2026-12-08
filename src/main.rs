@@ -1,7 +1,4 @@
-use std::{
-    env, fs, io,
-    path::{Path, PathBuf},
-};
+use std::{env, fs, io, path::Path};
 
 use ffmpeg_next as ffmpeg;
 
@@ -17,7 +14,7 @@ use iced_runtime::core;
 use rfd::{AsyncFileDialog, FileHandle};
 
 mod utils;
-use utils::{BoolToggleExt, PathBufExt, SizeRatioExt};
+use utils::{BoolToggleExt, PathExt, SizeRatioExt};
 
 mod media;
 use media::*;
@@ -131,9 +128,9 @@ impl State {
     fn update(&mut self, message: Message) -> Task<Message> {
         match message {
             Message::InputChange(str) => {
-                self.media.input = str;
+                self.media.input = str.into();
 
-                match fs::metadata(&self.media.input) {
+                match self.media.input.metadata() {
                     Ok(metadata) => self.input_exists = metadata.is_file(),
                     Err(e) if e.kind() == io::ErrorKind::NotFound => self.input_exists = false,
                     Err(e) => eprintln!(
@@ -153,18 +150,20 @@ impl State {
                 }
             }
             Message::OutputChange(str, is_generated) => {
-                self.media.output = str;
+                self.media.output = str.into();
                 self.output_is_generated = is_generated;
-                if let Some(path) = Path::new(&self.media.output).parent()
-                    && let Ok(exists) = path
+                if let Some(parent) = self.media.output.parent()
+                    && let Ok(exists) = parent
                         .try_exists()
                         .inspect_err(|e| eprintln!("failed to check if output folder exists: {e}"))
                 {
                     self.output_folder_exists = exists;
 
                     // also check the child
-                    if let Ok(exists) = fs::exists(&self.media.output)
-                        .inspect_err(|e| eprintln!("failed to check if output file exists: {e}"))
+                    if let Ok(exists) =
+                        self.media.output.try_exists().inspect_err(|e| {
+                            eprintln!("failed to check if output file exists: {e}")
+                        })
                     {
                         self.output_file_exists = exists;
                     }
@@ -304,7 +303,7 @@ impl State {
     }
 
     fn view(&self) -> Element<'_, Message> {
-        let input_field = widget::text_input("input file", &self.media.input)
+        let input_field = widget::text_input("input file", self.media.input.as_ref())
             .on_input(Message::InputChange)
             .on_submit(Message::Update);
         let input_picker = widget::button("pick file")
@@ -337,7 +336,7 @@ impl State {
             .width(200)
             .on_submit(Message::Update);
 
-        let output_field = widget::text_input("output file", &self.media.output)
+        let output_field = widget::text_input("output file", self.media.output.as_ref())
             .on_input(|str| Message::OutputChange(str, false))
             .on_submit(Message::Update);
         let output_picker = widget::button("pick folder")
@@ -564,10 +563,8 @@ impl State {
     }
 
     fn generate_output_path(&self) -> Task<Message> {
-        let input_path = PathBuf::from(&self.media.input);
-
         Task::done(Message::OutputChange(
-            input_path.edited().to_string_lossy().into_owned(),
+            self.media.input.clone().edited().into_string(),
             true,
         ))
     }

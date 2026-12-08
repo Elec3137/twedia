@@ -446,6 +446,12 @@ dependencies = [
 ]
 
 [[package]]
+name = "camino"
+version = "1.2.6"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "bbbad30e4b4c14a39e3cc8aed085a12a327257c316619c93581e017bc52be591"
+
+[[package]]
 name = "cc"
 version = "1.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -3192,6 +3198,7 @@ dependencies = [
 name = "twedia"
 version = "0.1.0"
 dependencies = [
+ "camino",
  "ffmpeg-next",
  "iced",
  "iced_runtime",

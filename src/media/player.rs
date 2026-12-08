@@ -1,3 +1,4 @@
+use camino::Utf8Path;
 use smol::{io, process};
 
 use super::Media;
@@ -12,7 +13,7 @@ impl Player {
     /// discarding the handle to the previous one
     pub fn play(
         &mut self,
-        path: &str,
+        path: &Utf8Path,
         start: usize,
         length: usize,
         video: bool,
@@ -28,7 +29,7 @@ impl Player {
             "--volume=70",
             "--player-operation-mode=pseudo-gui",
             "--keep-open",
-            path,
+            path.as_str(),
         ]);
 
         if !video {
@@ -83,7 +84,7 @@ impl Player {
 
     fn toggle(
         &mut self,
-        path: &str,
+        path: &Utf8Path,
         start: usize,
         length: usize,
         video: bool,
