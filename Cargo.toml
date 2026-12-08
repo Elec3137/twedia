@@ -43,7 +43,6 @@ debug-assertions = false
 overflow-checks = false
 
 [profile.release]
-panic = "abort"
 codegen-units = 1
 lto = "fat"
 strip = "symbols"
