@@ -191,12 +191,14 @@ impl State {
             Message::EagerEndChange(val) => return self.set_end(val),
 
             Message::StartChangeBy(delta) => {
+                self.check_numbers();
                 let new_start = (self.media.start + delta).clamp(0., self.media.end - 1.);
                 if new_start != self.media.start {
                     return self.set_start(new_start);
                 }
             }
             Message::EndChangeBy(delta) => {
+                self.check_numbers();
                 let new_end =
                     (self.media.end + delta).clamp(self.media.start + 1., self.input_length);
                 if new_end != self.media.end {
@@ -512,22 +514,23 @@ impl State {
         })
     }
 
-    fn check_inputs(&mut self) -> Task<Message> {
-        let mut tasks = Vec::new();
-
+    fn check_numbers(&mut self) {
         if self.number_changed {
             self.media.clamp_numbers(self.input_length);
             self.number_changed = false;
             self.start = self.media.start.to_string();
             self.end = self.media.end.to_string();
         }
+    }
+    fn check_inputs(&mut self) -> Task<Message> {
+        self.check_numbers();
 
         if self.media.output.is_empty() && !self.output_is_generated && !self.media.input.is_empty()
         {
-            tasks.push(self.generate_output_path());
+            return self.generate_output_path();
         }
 
-        Task::batch(tasks)
+        Task::none()
     }
     fn set_start(&mut self, new_start: f64) -> Task<Message> {
         self.media.start = new_start;

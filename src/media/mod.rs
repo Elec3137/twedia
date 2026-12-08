@@ -170,23 +170,19 @@ impl Media {
     /// It is however a little disruptive to user input;
     /// call this function when user input has ceased.
     pub fn clamp_numbers(&mut self, input_length: f64) {
-        if self.start < 0.0 {
-            self.start = 0.0;
+        if self.start < 0. {
+            self.start = 0.;
         }
-        if self.end < 0.0 {
-            self.end = 0.0;
+        if self.end < 1. {
+            self.end = 1.;
         }
 
         if self.end > input_length {
             self.end = input_length;
         }
 
-        if self.start > self.end {
-            self.start = self.end;
-        }
-
-        if self.end < self.start {
-            self.end = self.start;
+        if self.end < self.start + 1. {
+            self.end = self.start + 1.;
         }
     }
 }
