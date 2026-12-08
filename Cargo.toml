@@ -23,7 +23,7 @@ linux_mime_types = [
 [dependencies]
 ffmpeg-next = "9.0.0"
 iced_runtime = "0.14.0"
-rfd = "0.17.2"
+rfd = "0.18.0"
 smol = "2.0.2"
 [dependencies.iced]
 version = "0.14.0"
