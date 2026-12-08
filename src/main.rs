@@ -613,11 +613,7 @@ impl State {
                 )
                 .abortable();
 
-                if let Some(handle) = &self.previews.start_task_handle {
-                    handle.abort();
-                }
-
-                self.previews.start_task_handle = Some(handle);
+                self.previews.start_task_handle = Some(handle.abort_on_drop());
 
                 task
             },
@@ -632,11 +628,7 @@ impl State {
                 )
                 .abortable();
 
-                if let Some(handle) = &self.previews.end_task_handle {
-                    handle.abort();
-                }
-
-                self.previews.end_task_handle = Some(handle);
+                self.previews.end_task_handle = Some(handle.abort_on_drop());
 
                 task
             },
