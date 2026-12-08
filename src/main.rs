@@ -36,8 +36,8 @@ enum Message {
 
     StartChange(String),
     EndChange(String),
-    EagerStartChange(f64),
-    EagerEndChange(f64),
+    CheckedStartChange(f64),
+    CheckedEndChange(f64),
     StartChangeBy(f64),
     EndChangeBy(f64),
 
@@ -187,8 +187,8 @@ impl State {
                 }
             }
 
-            Message::EagerStartChange(val) => return self.set_start(val),
-            Message::EagerEndChange(val) => return self.set_end(val),
+            Message::CheckedStartChange(val) => return self.set_start(val),
+            Message::CheckedEndChange(val) => return self.set_end(val),
 
             Message::StartChangeBy(delta) => {
                 self.check_numbers();
@@ -318,7 +318,7 @@ impl State {
         let start_slider = widget::slider(
             0_f64..=self.media.end - 1.0,
             self.media.start,
-            Message::EagerStartChange,
+            Message::CheckedStartChange,
         )
         .default(0);
         let start_field = widget::text_input("start", &self.start)
@@ -329,7 +329,7 @@ impl State {
         let end_slider = widget::slider(
             self.media.start + 1.0..=self.input_length,
             self.media.end,
-            Message::EagerEndChange,
+            Message::CheckedEndChange,
         )
         .default(self.input_length);
         let end_field = widget::text_input("end", &self.end)
