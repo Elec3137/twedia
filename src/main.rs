@@ -1,4 +1,4 @@
-use std::{env, fs, io, path::Path};
+use std::{env, io, path::Path};
 
 use ffmpeg_next as ffmpeg;
 
@@ -24,7 +24,7 @@ use preview::Preview;
 #[derive(Debug, Clone)]
 enum Message {
     InputChange(String),
-    OutputChange(String, bool),
+    OutputChange(String),
 
     PickInput,
     PickOutput,
@@ -149,25 +149,10 @@ impl State {
                     }
                 }
             }
-            Message::OutputChange(str, is_generated) => {
+            Message::OutputChange(str) => {
                 self.media.output = str.into();
-                self.output_is_generated = is_generated;
-                if let Some(parent) = self.media.output.parent()
-                    && let Ok(exists) = parent
-                        .try_exists()
-                        .inspect_err(|e| eprintln!("failed to check if output folder exists: {e}"))
-                {
-                    self.output_folder_exists = exists;
-
-                    // also check the child
-                    if let Ok(exists) =
-                        self.media.output.try_exists().inspect_err(|e| {
-                            eprintln!("failed to check if output file exists: {e}")
-                        })
-                    {
-                        self.output_file_exists = exists;
-                    }
-                }
+                self.output_is_generated = false;
+                self.check_output();
             }
             Message::StartChange(val) => {
                 self.start = val;
@@ -231,14 +216,13 @@ impl State {
                         )
                         .to_string_lossy()
                         .to_string(),
-                    false,
                 ));
             }
             Message::InputPicked(None) | Message::OutputPicked(None) => {
                 eprintln!("no path received from picker");
             }
 
-            Message::Update => return self.check_inputs(),
+            Message::Update => self.check_inputs(),
 
             Message::ToggleVideo => self.media.use_video.toggle(),
             Message::ToggleAudio => self.media.use_audio.toggle(),
@@ -337,7 +321,7 @@ impl State {
             .on_submit(Message::Update);
 
         let output_field = widget::text_input("output file", self.media.output.as_ref())
-            .on_input(|str| Message::OutputChange(str, false))
+            .on_input(Message::OutputChange)
             .on_submit(Message::Update);
         let output_picker = widget::button("pick folder")
             .on_press(Message::PickOutput)
@@ -521,16 +505,35 @@ impl State {
             self.end = self.media.end.to_string();
         }
     }
-    fn check_inputs(&mut self) -> Task<Message> {
+    fn check_inputs(&mut self) {
         self.check_numbers();
 
         if self.media.output.is_empty() && !self.output_is_generated && !self.media.input.is_empty()
         {
-            return self.generate_output_path();
+            self.generate_output_path();
         }
-
-        Task::none()
     }
+
+    fn check_output(&mut self) {
+        if let Some(parent) = self.media.output.parent()
+            && let Ok(exists) = parent
+                .try_exists()
+                .inspect_err(|e| eprintln!("failed to check if output folder exists: {e}"))
+        {
+            self.output_folder_exists = exists;
+
+            // also check the child
+            if let Ok(exists) = self
+                .media
+                .output
+                .try_exists()
+                .inspect_err(|e| eprintln!("failed to check if output file exists: {e}"))
+            {
+                self.output_file_exists = exists;
+            }
+        }
+    }
+
     fn set_start(&mut self, new_start: f64) -> Task<Message> {
         self.media.start = new_start;
         self.start = new_start.to_string();
@@ -551,22 +554,16 @@ impl State {
         self.start = self.media.start.to_string();
         self.end = self.media.end.to_string();
 
-        Ok(Task::batch([
-            self.create_preview_images(),
-            if self.media.output.is_empty() || self.output_is_generated {
-                // generate a output path if there is none from user input
-                self.generate_output_path()
-            } else {
-                Task::none()
-            },
-        ]))
+        if self.media.output.is_empty() || self.output_is_generated {
+            self.generate_output_path()
+        }
+
+        Ok(self.create_preview_images())
     }
 
-    fn generate_output_path(&self) -> Task<Message> {
-        Task::done(Message::OutputChange(
-            self.media.input.clone().edited().into_string(),
-            true,
-        ))
+    fn generate_output_path(&mut self) {
+        self.media.output = self.media.input.clone().edited();
+        self.check_output();
     }
 
     fn instantiate(&self) -> Task<Message> {
