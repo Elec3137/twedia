@@ -566,6 +566,7 @@ impl State {
 
     fn generate_output_path(&mut self) {
         self.media.output = self.media.input.clone().edited();
+        self.output_is_generated = true;
         self.check_output();
     }
 
