@@ -51,8 +51,25 @@
         # to reuse them for build and test derivations.
         cargoArtifacts = craneLib.buildDepsOnly commonArgs;
 
-        # Build the actual crate itself,
-        # reusing the dependency artifacts from above.
+        dlopenDeps =
+          with pkgs;
+          [
+
+            # needed for both x11 and wayland
+            libxkbcommon
+            libGL
+
+            libx11
+            libxcursor
+            libxi
+          ]
+          ++ lib.optionals stdenv.hostPlatform.isLinux [
+            # libdbus, for rfd
+            dbus.lib
+
+            vulkan-loader
+            wayland
+          ];
         bin =
           let
             desktopItem = pkgs.makeDesktopItem {
@@ -66,32 +83,18 @@
           craneLib.buildPackage (
             commonArgs
             // {
-              inherit cargoArtifacts env;
+              inherit cargoArtifacts;
 
-              nativeBuildInputs = commonArgs.nativeBuildInputs ++ [
-                pkgs.autoPatchelfHook
-              ];
-
-              runtimeDependencies =
-                with pkgs;
-                [
-                  # needed for both x11 and wayland
-                  libxkbcommon
-                  libGL
-
-                  libx11
-                  libxcursor
-                  libxi
-                ]
-                ++ lib.optionals stdenv.hostPlatform.isLinux [
-                  # libdbus, for rfd
-                  dbus.lib
-
-                  vulkan-loader
-                  wayland
-                ];
+              buildInputs = commonArgs.buildInputs ++ dlopenDeps;
 
               doCheck = false;
+
+              env = env // {
+                # dlopen needs to know where to look
+                RUSTFLAGS = "-Clink-arg=-Wl,-rpath,${lib.makeLibraryPath dlopenDeps}";
+              };
+              # avoid removing the rpaths we need
+              dontPatchELF = true;
 
               postFixup = ''
                 cp -rs "${desktopItem}"/* "$out"
@@ -148,7 +151,7 @@
 
           env = env // {
             RUSTFLAGS = builtins.concatStringsSep " " [
-              "-Clink-arg=-Wl,-rpath,${lib.makeLibraryPath bin.runtimeDependencies}"
+              "-Clink-arg=-Wl,-rpath,${lib.makeLibraryPath dlopenDeps}"
               "-Clink-arg=-fuse-ld=mold"
             ];
           };
