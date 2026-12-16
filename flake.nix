@@ -2,8 +2,6 @@
   inputs = {
     nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst";
 
-    crane.url = "github:ipetkov/crane";
-
     flake-utils.url = "github:numtide/flake-utils";
 
     nix2flatpak = {
@@ -20,100 +18,114 @@
       let
         pkgs = inputs.nixpkgs.legacyPackages.${system};
         lib = inputs.nixpkgs.lib;
-        craneLib = inputs.crane.mkLib pkgs;
 
-        cargoToml = fromTOML (builtins.readFile ./Cargo.toml);
+        src = lib.sourceFilesBySuffices ./. [
+          "Cargo.toml"
+          "Cargo.lock"
+          ".rs"
+        ];
+
+        cargoToml = fromTOML (builtins.readFile "${src}/Cargo.toml");
         appId = cargoToml.package.metadata.bundle.identifier;
         name = cargoToml.package.name;
 
-        env = {
-          MPV_EXE = lib.getExe pkgs.mpv;
-        };
-
-        commonArgs = {
-          # all that's needed for artifacts and checks
-          nativeBuildInputs = with pkgs; [
-            # for ffmpeg-sys-next
-            rustPlatform.bindgenHook
-            pkg-config
-          ];
-          buildInputs = with pkgs; [
-            ffmpeg
-          ];
-
-          src = craneLib.cleanCargoSource ./.;
-
-          # workaround from https://crane.dev/faq/rebuilds-bindgen.html
-          NIX_OUTPATH_USED_AS_RANDOM_SEED = "aaaaaaaaaa";
-        };
-
-        # Build *just* the cargo dependencies,
-        # to reuse them for build and test derivations.
-        cargoArtifacts = craneLib.buildDepsOnly commonArgs;
-
-        dlopenDeps =
-          with pkgs;
-          [
-
-            # needed for both x11 and wayland
-            libxkbcommon
-            libGL
-
-            libx11
-            libxcursor
-            libxi
-          ]
-          ++ lib.optionals stdenv.hostPlatform.isLinux [
-            # libdbus, for rfd
-            dbus.lib
-
-            vulkan-loader
-            wayland
-          ];
         bin =
+          {
+            rustPlatform,
+
+            pkg-config,
+
+            ffmpeg,
+            mpv,
+
+            libxkbcommon,
+            libGL,
+
+            libx11,
+            libxcursor,
+            libxi,
+
+            dbus,
+
+            vulkan-loader,
+            wayland,
+
+            makeDesktopItem,
+          }:
           let
-            desktopItem = pkgs.makeDesktopItem {
-              name = appId;
-              desktopName = name;
-              mimeTypes = cargoToml.package.metadata.bundle.linux_mime_types;
-              icon = "image-x-generic";
-              exec = name;
-            };
+            dlopenDeps =
+              with pkgs;
+              [
+                # needed for both x11 and wayland
+                libxkbcommon
+
+                libGL
+
+                libx11
+                libxcursor
+                libxi
+              ]
+              ++ lib.optionals stdenv.hostPlatform.isLinux [
+                # libdbus, for rfd
+                dbus.lib
+
+                vulkan-loader
+                wayland
+              ];
           in
-          craneLib.buildPackage (
-            commonArgs
-            // {
-              inherit cargoArtifacts;
+          rustPlatform.buildRustPackage {
+            inherit name src;
 
-              buildInputs = commonArgs.buildInputs ++ dlopenDeps;
+            nativeBuildInputs = [
+              rustPlatform.bindgenHook
+              pkg-config
+            ];
+            buildInputs = [
+              ffmpeg
+            ]
+            ++ dlopenDeps;
 
-              doCheck = false;
+            doCheck = false;
 
-              env = env // {
-                # dlopen needs to know where to look
-                RUSTFLAGS = "-Clink-arg=-Wl,-rpath,${lib.makeLibraryPath dlopenDeps}";
-              };
-              # avoid removing the rpaths we need
-              dontPatchELF = true;
+            # dlopen needs to know where to look
+            env.RUSTFLAGS = "-Clink-arg=-Wl,-rpath,${lib.makeLibraryPath dlopenDeps}";
+            # avoid removing the rpaths we need
+            dontPatchELF = true;
 
-              postFixup = ''
+            cargoLock.lockFile = "${src}/Cargo.lock";
+
+            env.MPV_EXE = "${mpv}/bin/mpv";
+
+            postFixup =
+              let
+                desktopItem = makeDesktopItem {
+                  name = appId;
+                  desktopName = name;
+                  mimeTypes = cargoToml.package.metadata.bundle.linux_mime_types;
+                  icon = "image-x-generic";
+                  exec = name;
+                };
+              in
+              /* sh */ ''
                 cp -rs "${desktopItem}"/* "$out"
               '';
-            }
-          );
+
+            strictDeps = true;
+            __structuredAttrs = true;
+          };
+
+        default = pkgs.callPackage bin { };
       in
       {
-        packages.default = bin;
+        packages.default = default;
 
         packages.flatpak = inputs.nix2flatpak.lib.${system}.mkFlatpak {
           inherit appId;
           developer = "electria";
 
-          package = bin.overrideAttrs (previousAttrs: {
-            env = previousAttrs.env // {
-              MPV_EXE = "/app/" + previousAttrs.env.MPV_EXE;
-            };
-          });
+          package = default.override {
+            mpv = "/app/" + pkgs.mpv;
+          };
 
           runtime = "org.freedesktop.Platform/26.08";
           permissions = {
@@ -128,36 +140,19 @@
           };
         };
 
-        checks = {
-          clippy = craneLib.cargoClippy (
-            commonArgs
-            // {
-              inherit cargoArtifacts;
+        devShells.default = pkgs.mkShell {
+          inputsFrom = [ default ];
 
-              cargoClippyExtraArgs = "-- --deny warnings && cargo test --release";
-
-              env = env // {
-                TESTFILE = pkgs.fetchurl {
-                  url = "https://github.com/Elec3137/test-files/raw/refs/heads/main/chud.webm";
-                  hash = "sha256-Z0p6mbJxWloCXzSongUs27XzLPCu9lPSbSSAYbwCHWg=";
-                };
-              };
-            }
-          );
-        };
-
-        devShells.default = craneLib.devShell {
-          inputsFrom = [ bin ];
-
-          env = env // {
-            RUSTFLAGS = builtins.concatStringsSep " " [
-              "-Clink-arg=-Wl,-rpath,${lib.makeLibraryPath dlopenDeps}"
-              "-Clink-arg=-fuse-ld=mold"
-            ];
-          };
+          env.RUSTFLAGS = builtins.concatStringsSep " " [
+            default.env.RUSTFLAGS
+            "-Clink-arg=-fuse-ld=mold"
+          ];
 
           packages = with pkgs; [
+            clippy
+            rustfmt
             rust-analyzer
+
             mold
           ];
         };

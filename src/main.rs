@@ -256,7 +256,9 @@ impl State {
             }
             Message::InstantiateFinished(result) => match result {
                 Ok(()) => self.status = "Finished",
-                Err(e) => self.error = format!("failed to instantiate: {e} (check stderr)"),
+                Err(e) => self
+                    .error
+                    .replace_range(.., &format!("failed to instantiate: {e} (check stderr)")),
             },
 
             Message::FocusNext => return widget::operation::focus_next(),
