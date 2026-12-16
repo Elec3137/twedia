@@ -13,7 +13,7 @@ fn test_create() {
         start: 60.0,
         end: 120.0,
         input: TESTFILE.into(),
-        output: String::from("test.mkv"),
+        output: "test.mkv".into(),
         use_video: true,
         use_audio: true,
         use_subs: true,
