@@ -92,7 +92,15 @@
             # avoid removing the rpaths we need
             dontPatchELF = true;
 
-            cargoLock.lockFile = "${src}/Cargo.lock";
+            cargoLock = {
+              lockFile = "${src}/Cargo.lock";
+              outputHashes = {
+                "cosmic-text-0.19.0" = "sha256-93zdZ04BRwQTKqsdwYtFOaQkOsTzp2Aq4VQhNwFE8cQ=";
+                "cryoglyph-0.1.0" = "sha256-u8HGmlBas91ydaGuXp+RIq8cMvR1TQtEnmRj3BJiYyg=";
+                "dpi-0.1.1" = "sha256-XoB5tbWXkynHe8s5ZSkQRbQb3Lmq+RPi2UtLqh53Q/M=";
+                "iced-0.15.0-dev" = "sha256-E2glnDAdEHmnX3eius6cWm7eFo9l3PO7RgQDD42aJsA=";
+              };
+            };
 
             env.MPV_EXE = "${mpv}/bin/mpv";
 

@@ -3,14 +3,13 @@ use std::{env, io, path::Path};
 use ffmpeg_next as ffmpeg;
 
 use iced::{
-    Color, Element, Event, Length, Size, Subscription, Task, Theme,
+    Color, Element, Event, Length, Size, Subscription, Task, Theme, Widget,
     alignment::{Horizontal, Vertical},
     color, event,
     keyboard::{self, Key, key},
     task, theme, widget, window,
 };
 
-use iced_runtime::core;
 use rfd::{AsyncFileDialog, FileHandle};
 
 mod utils;
@@ -48,8 +47,8 @@ enum Message {
     LoadedStartPreview(Result<preview::Output, preview::Error>),
     LoadedEndPreview(Result<preview::Output, preview::Error>),
 
-    AllocatedStartPreview(Result<core::image::Allocation, core::image::Error>),
-    AllocatedEndPreview(Result<core::image::Allocation, core::image::Error>),
+    AllocatedStartPreview(Result<widget::image::Allocation, widget::image::Error>),
+    AllocatedEndPreview(Result<widget::image::Allocation, widget::image::Error>),
 
     PlayPreview,
 
@@ -72,8 +71,8 @@ struct PreviewState {
     last_start_hash: u64,
     last_end_hash: u64,
 
-    start: Option<core::image::Allocation>,
-    end: Option<core::image::Allocation>,
+    start: Option<widget::image::Allocation>,
+    end: Option<widget::image::Allocation>,
 
     start_task_handle: Option<task::Handle>,
     end_task_handle: Option<task::Handle>,
@@ -216,7 +215,7 @@ impl State {
                 self.previews.size = image.size.into();
                 self.check_if_vertical();
 
-                return iced_runtime::image::allocate(image).map(Message::AllocatedStartPreview);
+                return widget::image::allocate(image).map(Message::AllocatedStartPreview);
             }
             Message::LoadedEndPreview(Ok(image)) => {
                 self.previews.last_end_hash = image.hash;
@@ -224,7 +223,7 @@ impl State {
                 self.previews.size = image.size.into();
                 self.check_if_vertical();
 
-                return iced_runtime::image::allocate(image).map(Message::AllocatedEndPreview);
+                return widget::image::allocate(image).map(Message::AllocatedEndPreview);
             }
             Message::LoadedStartPreview(Err(e)) | Message::LoadedEndPreview(Err(e)) => {
                 if e != preview::Error::SameHash {
@@ -269,8 +268,8 @@ impl State {
         Task::none()
     }
 
-    fn view(&self) -> Element<'_, Message> {
-        let input_field = widget::text_input("input file", self.media.input.as_ref())
+    fn view(&self) -> impl Widget<Message> {
+        let input_field = widget::text_input("input file", self.media.input.as_str())
             .on_input(Message::InputChange)
             .on_submit(Message::Update);
         let input_picker = widget::button("pick file")
@@ -303,7 +302,7 @@ impl State {
             .width(200)
             .on_submit(Message::Update);
 
-        let output_field = widget::text_input("output file", self.media.output.as_ref())
+        let output_field = widget::text_input("output file", self.media.output.as_str())
             .on_input(Message::OutputChange)
             .on_submit(Message::Update);
         let output_picker = widget::button("pick folder")
@@ -341,12 +340,12 @@ impl State {
                 .height(Length::Fill);
 
             if self.is_vertical {
-                widget::row![start, end].spacing(5).into()
+                widget::row![start, end].spacing(5).boxed()
             } else {
-                widget::column![start, end].spacing(5).into()
+                widget::column![start, end].spacing(5).boxed()
             }
         } else {
-            widget::space().into()
+            widget::space().boxed()
         };
 
         let status_display = if !self.error.is_empty() {
@@ -405,8 +404,7 @@ impl State {
         ]
         .spacing(20)
         .padding(20)
-        .align_x(Horizontal::Center)
-        .into();
+        .align_x(Horizontal::Center);
     }
 
     fn subscription(&self) -> Subscription<Message> {
@@ -646,7 +644,7 @@ fn main() -> Result<(), iced::Error> {
         .subscription(State::subscription)
         .theme(Theme::custom(
             "custom",
-            theme::Palette {
+            theme::palette::Seed {
                 background: color!(0x080808),
                 text: Color::WHITE,
                 primary: color!(0xff00ff),

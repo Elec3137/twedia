@@ -22,16 +22,18 @@ linux_mime_types = [
 
 [dependencies]
 camino = "1.2.6"
-iced_runtime = "0.14.0"
 rfd = "0.18.0"
 smol = "2.0.2"
 [dependencies.iced]
-version = "0.14.0"
+version = "0.15.0-dev"
 features = ["image-without-codecs", "smol"]
 [dependencies.ffmpeg-next]
 version = "9.0.0"
 default-features = false
 features = ["format", "software-scaling"]
+
+[patch.crates-io]
+iced.git = "https://github.com/iced-rs/iced"
 
 [profile.debug]
 debug = true
