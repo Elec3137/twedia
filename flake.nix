@@ -147,6 +147,7 @@
             default.env.RUSTFLAGS
             "-Clink-arg=-fuse-ld=mold"
           ];
+          env.MPV_EXE = "${pkgs.mpv}/bin/mpv";
 
           packages = with pkgs; [
             clippy
