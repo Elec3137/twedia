@@ -642,15 +642,22 @@ impl State {
 fn main() -> Result<(), iced::Error> {
     iced::application(State::new, State::update, State::view)
         .subscription(State::subscription)
-        .theme(Theme::custom(
-            "custom",
+        .theme(Theme::custom_with_fn(
+            "high contrast dark",
             theme::palette::Seed {
-                background: color!(0x080808),
+                background: Color::BLACK,
                 text: Color::WHITE,
                 primary: color!(0xff00ff),
                 success: color!(0x00ff00),
                 warning: color!(0x880000),
                 danger: color!(0xff0000),
+            },
+            |seed| theme::Palette {
+                background: theme::palette::Background {
+                    strong: theme::palette::Pair::new(color!(0x303030), Color::WHITE),
+                    ..theme::palette::Background::new(seed.background, seed.text)
+                },
+                ..theme::Palette::generate(seed)
             },
         ))
         .window_size((1000, 650))
