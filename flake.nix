@@ -76,6 +76,11 @@
           rustPlatform.buildRustPackage {
             inherit name src;
 
+            outputs = [
+              "out"
+              # for cargo target dir
+              "artifacts"
+            ];
             nativeBuildInputs = [
               rustPlatform.bindgenHook
               pkg-config
@@ -108,6 +113,8 @@
               in
               /* sh */ ''
                 cp -rs "${desktopItem}"/* "$out"
+
+                mv target "$artifacts/"
               '';
 
             strictDeps = true;
@@ -119,6 +126,52 @@
       {
         packages.default = default;
 
+        checks.default-tests = pkgs.stdenv.mkDerivation {
+          name = "cargo-test";
+          inherit src;
+
+          nativeBuildInputs = with pkgs; [
+            rustPlatform.bindgenHook
+            rustPlatform.cargoSetupHook
+            rustPlatform.cargoCheckHook
+            pkg-config
+            cargo
+          ];
+          buildInputs = with pkgs; [
+            ffmpeg
+          ];
+
+          doCheck = true;
+          cargoCheckType = "release";
+          cargoCheckNoDefaultFeatures = false;
+          cargoDeps = pkgs.rustPlatform.importCargoLock {
+            lockFile = "${src}/Cargo.lock";
+          };
+
+          env = {
+            TESTFILE = pkgs.fetchurl {
+              url = "https://github.com/Elec3137/test-files/raw/refs/heads/main/chud.webm";
+              hash = "sha256-Z0p6mbJxWloCXzSongUs27XzLPCu9lPSbSSAYbwCHWg=";
+            };
+            MPV_EXE = "not tested";
+          };
+
+          prePatch = ''
+            cp --reflink=always -r "${default.artifacts}" ./target
+            chmod +w target -R
+            mv "target/${pkgs.stdenv.targetPlatform.rust.rustcTargetSpec}/release-tmp" target/release
+            find -L -D exec -regex ".*\.cargo.*\-lock.*" -execdir rm "{}" ";"
+            ls -la target
+          '';
+
+          dontFixup = true;
+          installPhase = ''
+            mv target "$out"
+          '';
+
+          strictDeps = true;
+          __structuredAttrs = true;
+        };
         packages.flatpak = inputs.nix2flatpak.lib.${system}.mkFlatpak {
           inherit appId;
           developer = "electria";
