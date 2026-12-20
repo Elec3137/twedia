@@ -122,7 +122,7 @@
             __structuredAttrs = true;
           };
 
-        default = pkgs.callPackage bin { };
+        default = pkgs.callPackage bin { rustPlatform = pkgs.rust_1_100.packages.stable.rustPlatform; };
       in
       {
         packages.default = default;
@@ -158,7 +158,6 @@
           env.MPV_EXE = "${pkgs.mpv}/bin/mpv";
 
           packages = with pkgs; [
-            clippy
             rustfmt
             rust-analyzer
 

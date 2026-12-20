@@ -2,16 +2,6 @@ use camino::Utf8PathBuf;
 use iced::Size;
 use std::hash::{DefaultHasher, Hash, Hasher};
 
-pub trait BoolToggleExt {
-    fn toggle(&mut self);
-}
-
-impl BoolToggleExt for bool {
-    fn toggle(&mut self) {
-        *self = !*self;
-    }
-}
-
 pub trait SizeRatioExt<T> {
     fn get_aspect_ratio(&self) -> T;
 }

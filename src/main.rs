@@ -13,7 +13,7 @@ use iced::{
 use rfd::{AsyncFileDialog, FileHandle};
 
 mod utils;
-use utils::{BoolToggleExt, PathExt, SizeRatioExt};
+use utils::{PathExt, SizeRatioExt};
 
 mod media;
 use media::*;
