@@ -112,7 +112,13 @@ impl State {
     fn new() -> (Self, Task<Message>) {
         ffmpeg::init().unwrap();
 
-        let state = Self::default();
+        let state = Self {
+            media: Media {
+                end: 1.,
+                ..Default::default()
+            },
+            ..Default::default()
+        };
 
         // Uses the first argument as the input file path,
         // and creates the output file path from it
