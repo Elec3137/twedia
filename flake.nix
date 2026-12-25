@@ -16,7 +16,10 @@
     inputs.flake-utils.lib.eachDefaultSystem (
       system:
       let
-        pkgs = inputs.nixpkgs.legacyPackages.${system};
+        pkgs = import inputs.nixpkgs {
+          inherit system;
+          config.microsoftVisualStudioLicenseAccepted = true;
+        };
         lib = inputs.nixpkgs.lib;
 
         src = lib.sourceFilesBySuffices ./. [
@@ -31,6 +34,7 @@
 
         bin =
           {
+            stdenv,
             rustPlatform,
 
             pkg-config,
@@ -53,25 +57,23 @@
             makeDesktopItem,
           }:
           let
-            dlopenDeps =
-              with pkgs;
-              [
-                # needed for both x11 and wayland
-                libxkbcommon
+            dlopenDeps = [
+              # needed for both x11 and wayland
+              libxkbcommon
 
-                libGL
+              libGL
 
-                libx11
-                libxcursor
-                libxi
-              ]
-              ++ lib.optionals stdenv.hostPlatform.isLinux [
-                # libdbus, for rfd
-                dbus.lib
+              libx11
+              libxcursor
+              libxi
+            ]
+            ++ lib.optionals stdenv.hostPlatform.isLinux [
+              # libdbus, for rfd
+              dbus.lib
 
-                vulkan-loader
-                wayland
-              ];
+              vulkan-loader
+              wayland
+            ];
           in
           rustPlatform.buildRustPackage {
             inherit name src;
@@ -80,15 +82,16 @@
               rustPlatform.bindgenHook
               pkg-config
             ];
-            buildInputs = [
-              ffmpeg
-            ]
-            ++ dlopenDeps;
+            buildInputs = lib.optionals stdenv.hostPlatform.isUnix ([ ffmpeg ] ++ dlopenDeps);
 
             doCheck = false;
 
             # dlopen needs to know where to look
-            env.RUSTFLAGS = "-Clink-arg=-Wl,-rpath,${lib.makeLibraryPath dlopenDeps}";
+            env.RUSTFLAGS =
+              if stdenv.hostPlatform.isUnix then
+                "-Clink-arg=-Wl,-rpath,${lib.makeLibraryPath dlopenDeps}"
+              else
+                "";
             # avoid removing the rpaths we need
             dontPatchELF = true;
 
@@ -102,21 +105,24 @@
               };
             };
 
-            env.MPV_EXE = "${mpv}/bin/mpv";
+            env.MPV_EXE = if stdenv.hostPlatform.isUnix then "${mpv}/bin/mpv" else "not avaliable";
 
             postFixup =
-              let
-                desktopItem = makeDesktopItem {
-                  name = appId;
-                  desktopName = name;
-                  mimeTypes = cargoToml.package.metadata.bundle.linux_mime_types;
-                  icon = "image-x-generic";
-                  exec = name;
-                };
-              in
-              /* sh */ ''
-                cp -rs "${desktopItem}"/* "$out"
-              '';
+              if stdenv.hostPlatform.isUnix then
+                let
+                  desktopItem = makeDesktopItem {
+                    name = appId;
+                    desktopName = name;
+                    mimeTypes = cargoToml.package.metadata.bundle.linux_mime_types;
+                    icon = "image-x-generic";
+                    exec = name;
+                  };
+                in
+                /* sh */ ''
+                  cp -rs "${desktopItem}"/* "$out"
+                ''
+              else
+                "";
 
             strictDeps = true;
             __structuredAttrs = true;
@@ -126,6 +132,9 @@
       in
       {
         packages.default = default;
+        packages.windows = pkgs.pkgsCross.x86_64-windows.callPackage bin {
+          rustPlatform = pkgs.pkgsCross.x86_64-windows.rust_1_100.packages.stable.rustPlatform;
+        };
 
         packages.flatpak = inputs.nix2flatpak.lib.${system}.mkFlatpak {
           inherit appId;
