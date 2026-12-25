@@ -31,6 +31,7 @@
 
         bin =
           {
+            stdenv,
             rustPlatform,
 
             pkg-config,
@@ -53,25 +54,23 @@
             makeDesktopItem,
           }:
           let
-            dlopenDeps =
-              with pkgs;
-              [
-                # needed for both x11 and wayland
-                libxkbcommon
+            dlopenDeps = [
+              # needed for both x11 and wayland
+              libxkbcommon
 
-                libGL
+              libGL
 
-                libx11
-                libxcursor
-                libxi
-              ]
-              ++ lib.optionals stdenv.hostPlatform.isLinux [
-                # libdbus, for rfd
-                dbus.lib
+              libx11
+              libxcursor
+              libxi
+            ]
+            ++ lib.optionals stdenv.hostPlatform.isLinux [
+              # libdbus, for rfd
+              dbus.lib
 
-                vulkan-loader
-                wayland
-              ];
+              vulkan-loader
+              wayland
+            ];
           in
           rustPlatform.buildRustPackage {
             inherit name src;
