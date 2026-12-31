@@ -5,7 +5,7 @@ use ffmpeg_next as ffmpeg;
 use iced::{
     Color, Element, Event, Length, Size, Subscription, Task, Theme, Widget,
     alignment::{Horizontal, Vertical},
-    color, event,
+    clipboard, color, event,
     keyboard::{self, Key, key},
     task, theme, widget, window,
 };
@@ -49,6 +49,11 @@ enum Message {
 
     AllocatedStartPreview(Result<widget::image::Allocation, widget::image::Error>),
     AllocatedEndPreview(Result<widget::image::Allocation, widget::image::Error>),
+
+    CopyStartPreview,
+    CopyEndPreview,
+    CopiedStartPreview(Result<(), clipboard::Error>),
+    CopiedEndPreview(Result<(), clipboard::Error>),
 
     PlayPreview,
 
@@ -245,6 +250,47 @@ impl State {
                 eprintln!("failed to allocate preview: {e}");
             }
 
+            Message::CopyStartPreview => {
+                if let Some(allocation) = self.previews.start.as_ref()
+                    && let widget::image::Handle::Rgba {
+                        id: _,
+                        width,
+                        height,
+                        pixels,
+                    } = allocation.handle()
+                {
+                    return clipboard::write(clipboard::Content::Image(clipboard::Image {
+                        rgba: pixels.clone(),
+                        size: Size::new(*width, *height),
+                    }))
+                    .map(Message::CopiedStartPreview);
+                }
+            }
+            Message::CopyEndPreview => {
+                if let Some(allocation) = self.previews.end.as_ref()
+                    && let widget::image::Handle::Rgba {
+                        id: _,
+                        width,
+                        height,
+                        pixels,
+                    } = allocation.handle()
+                {
+                    return clipboard::write(clipboard::Content::Image(clipboard::Image {
+                        rgba: pixels.clone(),
+                        size: Size::new(*width, *height),
+                    }))
+                    .map(Message::CopiedEndPreview);
+                }
+            }
+            Message::CopiedStartPreview(r) => match r {
+                Ok(()) => self.status = "copied start preview",
+                Err(e) => self.error = format!("failed to copy start preview: {e:?}"),
+            },
+            Message::CopiedEndPreview(r) => match r {
+                Ok(()) => self.status = "copied end preview",
+                Err(e) => self.error = format!("failed to copy end preview: {e:?}"),
+            },
+
             Message::PlayPreview => {
                 self.previews.player.toggle_preview_of(&self.media);
             }
@@ -338,12 +384,20 @@ impl State {
             && let Some(start) = &self.previews.start
             && let Some(end) = &self.previews.end
         {
-            let start = widget::image(start.handle())
-                .width(Length::Fill)
-                .height(Length::Fill);
-            let end = widget::image(end.handle())
-                .width(Length::Fill)
-                .height(Length::Fill);
+            let start = widget::button(
+                widget::image(start.handle())
+                    .width(Length::Fill)
+                    .height(Length::Fill),
+            )
+            .style(widget::button::subtle)
+            .on_press(Message::CopyStartPreview);
+            let end = widget::button(
+                widget::image(end.handle())
+                    .width(Length::Fill)
+                    .height(Length::Fill),
+            )
+            .style(widget::button::subtle)
+            .on_press(Message::CopyEndPreview);
 
             if self.is_vertical {
                 widget::row![start, end].spacing(5).boxed()
