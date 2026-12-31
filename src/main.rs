@@ -136,6 +136,20 @@ impl State {
     }
 
     fn update(&mut self, message: Message) -> Task<Message> {
+        self.status = "";
+        self.error.clear();
+        macro_rules! write_error {
+            ($($arg:tt)*) => {{
+                use std::fmt::Write;
+                self.error.write_fmt(std::format_args!($($arg)*)).unwrap();
+            }};
+        }
+        macro_rules! write_status {
+            ($text:expr) => {
+                self.status = $text
+            };
+        }
+
         match message {
             Message::InputChange(str) => {
                 self.media.input = str.into();
@@ -283,12 +297,12 @@ impl State {
                 }
             }
             Message::CopiedStartPreview(r) => match r {
-                Ok(()) => self.status = "copied start preview",
-                Err(e) => self.error = format!("failed to copy start preview: {e:?}"),
+                Ok(()) => write_status!("copied start preview"),
+                Err(e) => write_error!("failed to copy start preview: {e:?}"),
             },
             Message::CopiedEndPreview(r) => match r {
-                Ok(()) => self.status = "copied end preview",
-                Err(e) => self.error = format!("failed to copy end preview: {e:?}"),
+                Ok(()) => write_status!("copied end preview"),
+                Err(e) => write_error!("failed to copy end preview: {e:?}"),
             },
 
             Message::PlayPreview => {
@@ -301,15 +315,12 @@ impl State {
             }
 
             Message::Instantiate => {
-                self.error.clear();
-                self.status = "Loading...";
+                write_status!("instantiating...");
                 return self.instantiate();
             }
             Message::InstantiateFinished(result) => match result {
-                Ok(()) => self.status = "Finished",
-                Err(e) => self
-                    .error
-                    .replace_range(.., &format!("failed to instantiate: {e} (check stderr)")),
+                Ok(()) => write_status!("finished instantiating"),
+                Err(e) => write_error!("failed to instantiate: {e} (check stderr)"),
             },
 
             Message::FocusNext => return widget::operation::focus_next(),
