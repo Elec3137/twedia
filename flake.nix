@@ -121,7 +121,7 @@
             __structuredAttrs = true;
           };
 
-        default = pkgs.callPackage bin { rustPlatform = pkgs.rust_1_100.packages.stable.rustPlatform; };
+        default = pkgs.callPackage bin { };
       in
       {
         packages.default = default;
