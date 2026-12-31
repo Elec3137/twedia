@@ -530,6 +530,12 @@ impl State {
                     Key::Character("i" | "f") => Some(Message::PickInput),
                     Key::Character("o" | "d") => Some(Message::PickOutput),
 
+                    Key::Character("c" | "y") => Some(if modifiers.shift() {
+                        Message::CopyEndPreview
+                    } else {
+                        Message::CopyStartPreview
+                    }),
+
                     Key::Character("p") => Some(Message::PlayPreview),
 
                     Key::Character("q") => Some(Message::Quit),
