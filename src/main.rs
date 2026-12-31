@@ -139,10 +139,9 @@ impl State {
         self.status = "";
         self.error.clear();
         macro_rules! write_error {
-            ($($arg:tt)*) => {{
-                use std::fmt::Write;
-                self.error.write_fmt(std::format_args!($($arg)*)).unwrap();
-            }};
+            ($($arg:tt)*) => {
+                std::fmt::Write::write_fmt(&mut self.error, std::format_args!($($arg)*)).unwrap()
+            };
         }
         macro_rules! write_status {
             ($text:expr) => {
