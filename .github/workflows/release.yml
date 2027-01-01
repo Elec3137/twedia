@@ -19,7 +19,7 @@ jobs:
       - run: nix build .#flatpak
       - uses: softprops/action-gh-release@v3
         with:
-          files: result/bin/io.github.Elec3137.twedia.flatpak
+          files: result/io.github.Elec3137.twedia.flatpak
           fail_on_unmatched_files: true
           generate_release_notes: true
 
