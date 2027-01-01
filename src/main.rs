@@ -61,8 +61,8 @@ enum Message {
     FocusNext,
     FocusPrevious,
 
-    Instantiate,
-    InstantiateFinished(Result<(), ffmpeg::Error>),
+    Save,
+    Saved(Result<(), ffmpeg::Error>),
 }
 
 #[derive(Debug, Default)]
@@ -316,13 +316,13 @@ impl State {
                 self.check_if_vertical();
             }
 
-            Message::Instantiate => {
-                write_status!("instantiating...");
-                return self.instantiate();
+            Message::Save => {
+                write_status!("saving...");
+                return self.save();
             }
-            Message::InstantiateFinished(result) => match result {
-                Ok(()) => write_status!("finished instantiating"),
-                Err(e) => write_error!("failed to instantiate: {e} (check stderr)"),
+            Message::Saved(result) => match result {
+                Ok(()) => write_status!("finished saving"),
+                Err(e) => write_error!("failed to saving: {e} (check stderr)"),
             },
 
             Message::FocusNext => return widget::operation::focus_next(),
@@ -428,7 +428,7 @@ impl State {
             widget::row![]
         };
 
-        let instantiate_button = widget::button("Instantiate!").on_press(Message::Instantiate);
+        let instantiate_button = widget::button("Instantiate!").on_press(Message::Save);
         let duration_text = widget::text(format!(
             "Duration: {} seconds",
             self.media.end - self.media.start
@@ -543,9 +543,7 @@ impl State {
 
                     Key::Character("p") => Some(Message::PlayPreview),
 
-                    Key::Named(key::Named::Enter) if modifiers.shift() => {
-                        Some(Message::Instantiate)
-                    }
+                    Key::Named(key::Named::Enter) if modifiers.shift() => Some(Message::Save),
 
                     // ignore unbound keys
                     _ => None,
@@ -649,8 +647,8 @@ impl State {
         self.check_output();
     }
 
-    fn instantiate(&self) -> Task<Message> {
-        Task::perform(self.media.clone().create(), Message::InstantiateFinished)
+    fn save(&self) -> Task<Message> {
+        Task::perform(self.media.clone().create(), Message::Saved)
     }
 
     /// makes a batch of `Task`s to create start and end preview images
