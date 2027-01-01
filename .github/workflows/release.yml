@@ -32,13 +32,12 @@ jobs:
       - name: install dependencies
         run: |
           sudo apt update
-          sudo apt install -y --no-install-recommends clang curl pkg-config ca-certificates
-          curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --component rustfmt,clippy
-          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+          sudo apt install -y --no-install-recommends clang libavcodec-dev libavformat-dev libavutil-dev pkg-config
       - run: cargo build --release
+      - run: mv target/release/twedia twedia-linux
       - uses: actions/upload-artifact@v7
         with:
-          path: target/release/twedia
+          path: twedia-linux
           if-no-files-found: error
           archive: false
 
@@ -51,9 +50,10 @@ jobs:
       - name: install dependencies
         run: brew install ffmpeg pkg-config
       - run: cargo build --release
+      - run: mv target/release/twedia twedia-macos
       - uses: actions/upload-artifact@v7
         with:
-          path: target/release/twedia.dmg
+          path: twedia-macos
           if-no-files-found: error
           archive: false
 
