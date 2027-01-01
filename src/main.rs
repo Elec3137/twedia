@@ -428,7 +428,7 @@ impl State {
             widget::row![]
         };
 
-        let instantiate_button = widget::button("Instantiate!").on_press(Message::Save);
+        let save_button = widget::button("save!").on_press(Message::Save);
         let duration_text = widget::text(format!(
             "Duration: {} seconds",
             self.media.end - self.media.start
@@ -469,7 +469,7 @@ impl State {
 
             widget::row![
                 play_button,
-                widget::text("Press Shift-Enter, or:"), instantiate_button, duration_text,
+                widget::text("Press Shift-Enter, or:"), save_button, duration_text,
                 ]
                 .spacing(10)
                 .align_y(Vertical::Center)
