@@ -175,8 +175,12 @@ impl State {
                 }
             }
 
-            Message::CheckedStartChange(val) => return self.set_start(val),
-            Message::CheckedEndChange(val) => return self.set_end(val),
+            Message::CheckedStartChange(val) => {
+                return self.set_start(f64::min(val, self.media.end - 1.));
+            }
+            Message::CheckedEndChange(val) => {
+                return self.set_end(f64::max(val, self.media.start + 1.));
+            }
 
             Message::StartChangeBy(delta) => {
                 self.check_numbers();
@@ -341,7 +345,7 @@ impl State {
             });
 
         let start_slider = widget::slider(
-            0_f64..=self.media.end - 1.0,
+            0_f64..=self.input_length - 1.0,
             self.media.start,
             Message::CheckedStartChange,
         )
@@ -352,7 +356,7 @@ impl State {
             .on_submit(Message::Update);
 
         let end_slider = widget::slider(
-            self.media.start + 1.0..=self.input_length,
+            1.0..=self.input_length,
             self.media.end,
             Message::CheckedEndChange,
         )
