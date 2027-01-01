@@ -60,7 +60,6 @@ enum Message {
     WindowResized(Size),
     FocusNext,
     FocusPrevious,
-    Quit,
 
     Instantiate,
     InstantiateFinished(Result<(), ffmpeg::Error>),
@@ -324,7 +323,6 @@ impl State {
 
             Message::FocusNext => return widget::operation::focus_next(),
             Message::FocusPrevious => return widget::operation::focus_previous(),
-            Message::Quit => return window::latest().and_then(window::close),
         }
 
         Task::none()
@@ -540,8 +538,6 @@ impl State {
                     }),
 
                     Key::Character("p") => Some(Message::PlayPreview),
-
-                    Key::Character("q") => Some(Message::Quit),
 
                     Key::Named(key::Named::Enter) if modifiers.shift() => {
                         Some(Message::Instantiate)
