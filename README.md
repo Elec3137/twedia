@@ -10,10 +10,12 @@ Useful for clipping or removing audio/video, instantly and without any loss in q
 
 ## Using Nix
 
-This will compile the program automatically
 ```sh
-nix profile install github:Elec3137/twedia
+nix profile install github:Elec3137/twedia --accept-flake-config
 ```
+This will fall back to compiling the program
+if you're not in [trusted-users](https://nix.dev/manual/nix/latest/command-ref/conf-file#conf-trusted-users),
+or if your system isn't cached (yet?)
 
 ## Using flatpak
 
