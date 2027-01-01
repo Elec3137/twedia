@@ -25,12 +25,14 @@ jobs:
 
   build-linux:
     runs-on: ubuntu-latest
+    env:
+      MPV_EXE: /usr/bin/mpv
     steps:
       - uses: actions/checkout@v7
       - name: install dependencies
         run: |
-          apt update
-          apt install -y --no-install-recommends clang curl pkg-config ca-certificates
+          sudo apt update
+          sudo apt install -y --no-install-recommends clang curl pkg-config ca-certificates
           curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --component rustfmt,clippy
           echo "$HOME/.cargo/bin" >> $GITHUB_PATH
       - run: cargo build --release
@@ -42,6 +44,8 @@ jobs:
 
   build-macos:
     runs-on: macos-latest
+    env:
+      MPV_EXE: not avaliable
     steps:
       - uses: actions/checkout@v7
       - name: install dependencies
@@ -56,6 +60,7 @@ jobs:
   build-windows:
     runs-on: windows-latest
     env:
+      MPV_EXE: not avaliable
       FFMPEG_DOWNLOAD_URL: https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-full-shared.7z
     steps:
       - uses: actions/checkout@v7
