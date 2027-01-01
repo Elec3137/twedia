@@ -4,10 +4,10 @@ on:
   push:
     tags: ["v*.*.*"]
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
+  build-flatpak:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -17,9 +17,85 @@ jobs:
           name: electria
           authToken: '${{ secrets.CACHIX_AUTH_TOKEN }}'
       - run: nix build .#flatpak
+      - uses: actions/upload-artifact@v7
+        with:
+          path: result/io.github.Elec3137.twedia.flatpak
+          if-no-files-found: error
+          archive: false
+
+  build-linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: install dependencies
+        run: |
+          apt update
+          apt install -y --no-install-recommends clang curl pkg-config ca-certificates
+          curl -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --component rustfmt,clippy
+          echo "$HOME/.cargo/bin" >> $GITHUB_PATH
+      - run: cargo build --release
+      - uses: actions/upload-artifact@v7
+        with:
+          path: target/release/twedia
+          if-no-files-found: error
+          archive: false
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: install dependencies
+        run: brew install ffmpeg pkg-config
+      - run: cargo build --release
+      - uses: actions/upload-artifact@v7
+        with:
+          path: target/release/twedia.dmg
+          if-no-files-found: error
+          archive: false
+
+  build-windows:
+    runs-on: windows-latest
+    env:
+      FFMPEG_DOWNLOAD_URL: https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-full-shared.7z
+    steps:
+      - uses: actions/checkout@v7
+      - name: install dependencies
+        run: |
+          $VCINSTALLDIR = $(& "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -property installationPath)
+          Add-Content $env:GITHUB_ENV "LIBCLANG_PATH=${VCINSTALLDIR}\VC\Tools\LLVM\x64\bin`n"
+          Invoke-WebRequest "${env:FFMPEG_DOWNLOAD_URL}" -OutFile ffmpeg-release-full-shared.7z
+          7z x ffmpeg-release-full-shared.7z
+          mkdir ffmpeg
+          mv ffmpeg-*/* ffmpeg/
+          Add-Content $env:GITHUB_ENV "FFMPEG_DIR=${pwd}\ffmpeg`n"
+          Add-Content $env:GITHUB_PATH "${pwd}\ffmpeg\bin`n"
+      - run: cargo build --release
+      - uses: actions/upload-artifact@v7
+        with:
+          path: target/release/twedia.exe
+          if-no-files-found: error
+          archive: false
+
+  publish:
+    needs:
+      - build-flatpak
+      - build-linux
+      - build-macos
+      - build-windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: publish-release-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
       - uses: softprops/action-gh-release@v3
         with:
-          files: result/io.github.Elec3137.twedia.flatpak
+          files: dist/*
           fail_on_unmatched_files: true
           generate_release_notes: true
 
