@@ -482,6 +482,9 @@ impl State {
             Event::Window(window::Event::Resized(new_size)) => {
                 Some(Message::WindowResized(new_size))
             }
+            Event::Window(window::Event::FileDropped(f)) => {
+                Some(Message::InputChange(f.to_string_lossy().into_owned()))
+            }
 
             Event::Keyboard(keyboard::Event::KeyPressed { key, modifiers, .. }) => {
                 match key.as_ref() {
