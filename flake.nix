@@ -1,4 +1,13 @@
 {
+  nixConfig = {
+    extra-substituters = [
+      "https://electria.cachix.org"
+    ];
+    extra-trusted-public-keys = [
+      "electria.cachix.org-1:chLVqnfvWe83Dx0m0uaSsY10KVgtRWuwJSydAW1X+wI="
+    ];
+  };
+
   inputs = {
     nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.zst";
 
