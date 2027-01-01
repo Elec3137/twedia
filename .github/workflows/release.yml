@@ -1,0 +1,24 @@
+name: Release
+on:
+  push:
+    tags: ["v*.*.*"]
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v25
+      - uses: cachix/cachix-action@v14
+        with:
+          name: electria
+          authToken: '${{ secrets.CACHIX_AUTH_TOKEN }}'
+      - run: nix build .#flatpak
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: result/bin/io.github.Elec3137.twedia.flatpak
+          fail_on_unmatched_files: true
+          generate_release_notes: true
+
